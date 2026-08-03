@@ -1,0 +1,172 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  // Dashboard & Progress tracking
+  studyStreak   Int       @default(0)
+  targetExamDate DateTime?
+  studyPlans    StudyPlan[]
+  progress      Progress[]
+  achievements  Achievement[]
+  notes         Note[]
+  bookmarks     Bookmark[]
+  reviewHistory ReviewHistory[]
+}
+
+model StudyPlan {
+  id          String     @id @default(uuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  startDate   DateTime   @default(now())
+  status      String     @default("ACTIVE") // ACTIVE, COMPLETED, ABANDONED
+  days        StudyDay[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model StudyDay {
+  id          String    @id @default(uuid())
+  planId      String
+  plan        StudyPlan @relation(fields: [planId], references: [id])
+  dayNumber   Int
+  dateTarget  DateTime
+  isCompleted Boolean   @default(false)
+  
+  modules     Module[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Module {
+  id          String    @id @default(uuid())
+  dayId       String
+  day         StudyDay  @relation(fields: [dayId], references: [id])
+  title       String
+  description String?
+  type        String    // LESSON, QUIZ, FLASHCARDS, PRACTICE_EXAM
+  isCompleted Boolean   @default(false)
+  timeEstimate Int      // in minutes
+  
+  lessons     Lesson[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Lesson {
+  id          String    @id @default(uuid())
+  moduleId    String
+  module      Module    @relation(fields: [moduleId], references: [id])
+  title       String
+  content     String    // Markdown or HTML
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Flashcard {
+  id          String    @id @default(uuid())
+  front       String
+  back        String
+  category    String
+  difficulty  String    @default("MEDIUM") // EASY, MEDIUM, HARD
+  
+  reviewHistory ReviewHistory[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Question {
+  id            String    @id @default(uuid())
+  text          String
+  options       String    // JSON array of options
+  correctOption Int
+  explanation   String
+  category      String
+  difficulty    String    @default("MEDIUM")
+  
+  progress      Progress[]
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model PracticeExam {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  duration    Int       // in minutes
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Progress {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  questionId  String?
+  question    Question? @relation(fields: [questionId], references: [id])
+  isCorrect   Boolean
+  confidence  Int       // 1-5 scale
+  
+  createdAt   DateTime  @default(now())
+}
+
+model Achievement {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  title       String
+  description String
+  earnedAt    DateTime  @default(now())
+}
+
+model Note {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  topic       String
+  content     String
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Bookmark {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  type        String    // FLASHCARD, QUESTION, LESSON
+  targetId    String
+  
+  createdAt   DateTime  @default(now())
+}
+
+model ReviewHistory {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  flashcardId String
+  flashcard   Flashcard @relation(fields: [flashcardId], references: [id])
+  isCorrect   Boolean
+  confidence  Int       // 1-5 scale
+  nextReview  DateTime
+  
+  createdAt   DateTime  @default(now())
+}
